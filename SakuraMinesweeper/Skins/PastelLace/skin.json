@@ -1,0 +1,9 @@
+{
+  "name": "粉彩猫耳",
+  "backgroundColor": "#FDF4F6",
+  "textColor": "#5E3440",
+  "tileCornerRadius": 2.0,
+  "fontFamily": "Microsoft YaHei UI",
+  "fontSize": 14.0,
+  "tileSizePixels": 18
+}

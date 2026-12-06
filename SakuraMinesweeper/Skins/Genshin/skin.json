@@ -1,0 +1,9 @@
+{
+  "name": "原神风格",
+  "backgroundColor": "#1E2538",
+  "textColor": "#E8C468",
+  "tileCornerRadius": 0.0,
+  "fontFamily": "Segoe UI",
+  "fontSize": 14.0,
+  "tileSizePixels": 18
+}

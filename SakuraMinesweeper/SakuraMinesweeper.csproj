@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SakuraMinesweeper</RootNamespace>
+    <AssemblyName>SakuraMinesweeper</AssemblyName>
+    <ApplicationIcon>icon\dyt.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 应用图标：ApplicationIcon 嵌入 exe（桌面快捷方式图标）；Resource 供 Window.Icon pack URI 使用（左上角/任务栏图标） -->
+    <Resource Include="icon\dyt.ico" />
+    <!-- 音效：始终复制到输出目录（AGENTS.md 第 5 条，.wma/.wav） -->
+    <None Update="Assets\Audio\*.wma" CopyToOutputDirectory="Always" />
+    <!-- 皮肤全部运行期文件（skin.json + PNG）：复制到输出目录；raw_sheet.png 为切图源素材，不复制 -->
+    <None Update="Skins\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="Skins\**\raw_sheet.png" />
+    <None Remove="Skins\**\raw_numbers.png" />
+  </ItemGroup>
+
+</Project>
