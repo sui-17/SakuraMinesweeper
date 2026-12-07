@@ -1,0 +1,9 @@
+{
+  "name": "钢铁工业",
+  "backgroundColor": "#1E2229",
+  "textColor": "#E2E8F0",
+  "tileCornerRadius": 2.0,
+  "fontFamily": "Consolas",
+  "fontSize": 14.0,
+  "tileSizePixels": 18
+}

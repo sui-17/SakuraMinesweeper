@@ -139,6 +139,11 @@
                     <TextBlock x:Name="MinesText" Text="{Binding RemainingMinesText}" VerticalAlignment="Center" FontSize="20" Margin="0,0,10,0" />
                     <Image x:Name="MineIcon" Width="32" Height="32" Stretch="Uniform" VerticalAlignment="Center" />
                 </StackPanel>
+                <!-- 隐蔽探测点（经典 xyzzy 暗码层 1）：状态栏最左下角 3×3 极微点，默认 Opacity=0；
+                     作弊开启且悬停未翻开真雷时由 MainWindow.xaml.cs 置 0.55，其余情况恒 0 -->
+                <Ellipse x:Name="MineProbeDot" Width="3" Height="3" Fill="Black" Opacity="0"
+                         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="2,0,0,2"
+                         IsHitTestVisible="False" />
             </Grid>
         </Border>
 

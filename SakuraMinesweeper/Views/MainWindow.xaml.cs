@@ -24,6 +24,12 @@ public partial class MainWindow : Window
     private TileControl? _rightDownTile;
     private TileControl? _chordTile;
 
+    // ---------- 隐蔽作弊（经典 xyzzy 暗码）：状态仅存内存，重启默认关，绝不落盘 ----------
+    private bool _cheatEnabled;
+    private bool _f9Held;                            // F9 透视按住中
+    private readonly List<char> _keyBuffer = new();  // 最近 10 次按键
+    private static readonly char[] CheatSequence = { 'X', 'Y', 'Z', 'Z', 'Y', '\r' };
+
     public MainWindow()
     {
         InitializeComponent();
@@ -267,6 +273,7 @@ public partial class MainWindow : Window
         ClockIcon.Source = skin.GetTile("icon_clock.png");
         MineIcon.Source = skin.GetTile("icon_mine_counter.png");
         RestartIcon.Source = skin.GetTile("icon_restart.png");
+        MineProbeDot.Fill = new SolidColorBrush(skin.TextColor); // 层 1 探测点随皮肤文字色
 
         // 下拉菜单配色（MainWindow.xaml 模板内 DynamicResource 引用，此处替换即时生效）：
         // 弹出框底色 = 皮肤背景略深/略浅的纯色；文字 = 皮肤 textColor；
@@ -350,6 +357,7 @@ public partial class MainWindow : Window
             tile.InvalidateVisual();
         }
         ClearInteraction();
+        ApplyMineHints(); // 难度/新局重建后按 F9 状态重建透视标记（若仍按住）
     }
 
     private void UpdateDifficultyChecks()
@@ -386,12 +394,14 @@ public partial class MainWindow : Window
         }
         if (!tile.Cell!.IsRevealed)
             tile.IsHovered = true;
+        UpdateProbeDot(tile); // 层 1：按悬停格是否真雷点亮/熄灭状态栏探测点
     }
 
     private void OnLeave(TileControl tile)
     {
         tile.IsHovered = false;
         tile.IsPressed = false; // 按住移出 → 取消按下预览，松开不触发翻开
+        MineProbeDot.Opacity = 0; // 层 1：移出棋盘即熄灭
     }
 
     private void OnLeftDown(TileControl tile)
@@ -500,10 +510,110 @@ public partial class MainWindow : Window
         _leftDownTile = null;
         _rightDownTile = null;
         _chordTile = null;
+        MineProbeDot.Opacity = 0; // 新局/胜负切换后悬停状态失效 → 探测点熄灭
     }
 
     private void RestartButton_Click(object sender, RoutedEventArgs e) =>
         _vm.StartNewGame(_vm.Difficulty);
+
+    // ---------- 隐蔽作弊（xyzzy 暗码）：键盘监听与两层提示 ----------
+
+    /// <summary>键盘监听：X Y Z Z Y + Enter（不区分大小写）静默切换 _cheatEnabled 并清缓冲；
+    /// Esc 一键静默关闭；F9 按住 → 层 2 透视。模态对话框打开时窗口被禁用，按键不达此处，
+    /// 且 IsEnabled=false 时一律不处理。</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!IsEnabled)
+            return;
+
+        if (e.Key == Key.Escape)
+        {
+            _cheatEnabled = false; // 随时一键静默关闭（不弹窗、不发声）
+            _keyBuffer.Clear();
+            _f9Held = false;
+            ApplyMineHints();
+            MineProbeDot.Opacity = 0;
+            return;
+        }
+
+        if (e.Key == Key.F9)
+        {
+            _f9Held = _cheatEnabled; // 仅作弊开启时按住 F9 生效
+            ApplyMineHints();
+            return;
+        }
+
+        // 非字母/回车键也入缓冲（记 '\0'）：中途插入任意键即打断"连续依次"序列
+        char c = e.Key switch
+        {
+            Key.Enter => '\r',
+            >= Key.A and <= Key.Z => (char)('A' + (e.Key - Key.A)),
+            _ => '\0',
+        };
+        _keyBuffer.Add(c);
+        if (_keyBuffer.Count > 10)
+            _keyBuffer.RemoveAt(0); // 仅保留最近 10 次按键
+
+        if (TailMatches(CheatSequence))
+        {
+            _cheatEnabled = !_cheatEnabled; // 静默切换 开 ↔ 关
+            _keyBuffer.Clear();
+            if (!_cheatEnabled)
+            {
+                _f9Held = false;
+                ApplyMineHints();
+            }
+            MineProbeDot.Opacity = 0;
+        }
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (e.Key == Key.F9)
+        {
+            _f9Held = false;
+            ApplyMineHints(); // 松开 F9 → 立即撤掉全部透视点并重绘
+        }
+    }
+
+    /// <summary>窗口失焦：立即撤掉 F9 透视并清空按键缓冲（保证"连续依次"语义）。</summary>
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+        _f9Held = false;
+        _keyBuffer.Clear();
+        ApplyMineHints();
+    }
+
+    private bool TailMatches(IReadOnlyList<char> sequence)
+    {
+        int n = _keyBuffer.Count;
+        if (n < sequence.Count)
+            return false;
+        for (int i = 0; i < sequence.Count; i++)
+            if (_keyBuffer[n - sequence.Count + i] != sequence[i])
+                return false;
+        return true;
+    }
+
+    /// <summary>层 2：F9 按住时给全部未翻开真雷 TileControl 打透视标记（仅进行中有效）。</summary>
+    private void ApplyMineHints()
+    {
+        bool show = _cheatEnabled && _f9Held && _vm.State == GameState.Playing;
+        foreach (var tile in _tiles)
+            if (tile is not null)
+                tile.ShowMineHint = show;
+    }
+
+    /// <summary>层 1：悬停未翻开真雷 → 状态栏左下角 3×3 微点 0.55；安全/已翻开/未布雷 → 0。</summary>
+    private void UpdateProbeDot(TileControl tile)
+    {
+        bool show = _cheatEnabled && _vm.State == GameState.Playing
+                    && !tile.Cell!.IsRevealed && tile.Cell.IsMine;
+        MineProbeDot.Opacity = show ? 0.55 : 0;
+    }
 
     // ---------- 弹窗与退出 ----------
 

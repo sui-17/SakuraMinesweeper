@@ -22,11 +22,24 @@ public sealed class TileControl : FrameworkElement
     private bool _isHovered;
     private bool _isPressed;
     private bool _isChordPreview;
+    private bool _showMineHint;
+    private SolidColorBrush? _hintBrush;   // 层 2 透视点画刷（皮肤文字色 ≈0.55 半透明，懒建缓存）
+    private Color _hintBrushColor;
 
     public Skin? Skin
     {
         get => _skin;
-        set { _skin = value; InvalidateVisual(); }
+        set
+        {
+            _skin = value;
+            if (value is not null && (_hintBrush is null || value.TextColor != _hintBrushColor))
+            {
+                var c = value.TextColor;
+                _hintBrush = new SolidColorBrush(Color.FromArgb(140, c.R, c.G, c.B)); // ≈0.55
+                _hintBrushColor = c;
+            }
+            InvalidateVisual();
+        }
     }
 
     public Cell? Cell
@@ -57,6 +70,14 @@ public sealed class TileControl : FrameworkElement
     {
         get => _isChordPreview;
         set { _isChordPreview = value; InvalidateVisual(); }
+    }
+
+    /// <summary>隐蔽透视标记（xyzzy 暗码层 2）：true 时未翻开真雷右下角画 3×3 半透明微点。
+    /// 由 MainWindow 在 F9 按下/松开/失焦时统一置位，仅进行中状态参与绘制。</summary>
+    public bool ShowMineHint
+    {
+        get => _showMineHint;
+        set { _showMineHint = value; InvalidateVisual(); }
     }
 
     /// <summary>经典数字配色（1蓝/2绿/3红/4深蓝/5棕红/6青/7黑/8灰）。</summary>
@@ -135,6 +156,10 @@ public sealed class TileControl : FrameworkElement
                 }
             }
         }
+
+        // 隐蔽透视点：F9 按住 + 作弊开启 + 进行中，未翻开真雷右下角 3×3 半透明微点（1px 内缩不贴边）
+        if (_showMineHint && _gameState == GameState.Playing && !cell.IsRevealed && cell.IsMine)
+            dc.DrawRectangle(_hintBrush, null, new Rect(w - 4, h - 4, 3, 3));
     }
 
     private static void DrawNumber(DrawingContext dc, Skin skin, int num, double w, double h)
